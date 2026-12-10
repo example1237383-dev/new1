@@ -1,0 +1,26 @@
+{
+  "name": "gvp-ihlr-attendance-dashboard",
+  "private": true,
+  "version": "1.0.0",
+  "description": "AI-powered student attendance dashboard with authorized GVP IHLR LMS synchronization",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm --prefix client install && npm --prefix client run build",
+    "start": "node server/index.js",
+    "dev": "node server/index.js",
+    "dev:client": "npm --prefix client run dev",
+    "test": "node tests/run-tests.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.9.5"
+  }
+}
