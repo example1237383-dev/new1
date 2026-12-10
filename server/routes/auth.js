@@ -9,6 +9,10 @@ import {
   clearSessionCookie,
   signSession,
 } from '../middleware/auth.js';
+import { buildSampleRecords, sampleProfile } from '../services/sample.js';
+
+const demoEnabled = process.env.DEMO_MODE !== 'false';
+const DEMO_EMAIL = 'demo@gvpihlr.local';
 
 const router = express.Router();
 
@@ -132,6 +136,57 @@ router.post('/link-token', requireAuth, async (req, res) => {
   const store = await req.app.locals.store();
   const user = await store.updateUser(req.user.id, { linkTokenHash: hash });
   res.json({ token, user: sanitizeUser(user) });
+});
+
+/**
+ * Opens the shared demo workspace, which only ever contains generated sample
+ * records flagged source='sample'. It exists so the dashboard can be explored
+ * without an LMS account; it is disabled with DEMO_MODE=false.
+ */
+router.post('/demo', rateLimit, async (req, res) => {
+  if (!demoEnabled) {
+    return res.status(403).json({ error: 'The demo workspace is disabled on this deployment.' });
+  }
+  const store = await req.app.locals.store();
+  let user = await store.findUserByEmail(DEMO_EMAIL);
+  if (!user) {
+    user = await store.createUser({
+      name: 'Demo Student',
+      email: DEMO_EMAIL,
+      // Random password: nobody signs into the demo account with credentials.
+      passwordHash: await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10),
+      profile: { ...sampleProfile, lmsUrl: `${config.lmsOrigin}/student` },
+      settings: {
+        syncIntervalMinutes: config.defaultSyncIntervalMinutes,
+        attendanceThreshold: config.defaultThreshold,
+        autoSync: true,
+        theme: 'dark',
+      },
+    });
+  }
+
+  const existing = await store.allAttendance(user.id);
+  if (existing.length === 0) {
+    const records = buildSampleRecords({ weeks: 14, semester: user.profile?.semester || '5' });
+    await store.replaceSource(user.id, 'sample', records);
+    user = await store.updateUser(user.id, {
+      lastSyncAt: new Date().toISOString(),
+      lastSyncStatus: 'success',
+      lastSyncSource: 'sample',
+      lastSyncMessage: 'Sample dataset loaded — demonstration data only, not LMS attendance.',
+    });
+    await store.addSyncLog({
+      userId: user.id,
+      status: 'success',
+      source: 'sample',
+      inserted: records.length,
+      updated: 0,
+      message: 'Sample dataset loaded for the demo workspace.',
+    });
+  }
+
+  setSessionCookie(res, signSession(user));
+  res.json({ user: sanitizeUser(user), demo: true });
 });
 
 router.delete('/link-token', requireAuth, async (req, res) => {

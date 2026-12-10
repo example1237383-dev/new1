@@ -60,6 +60,7 @@ export const api = {
     login: (email, password) => request('/auth/login', { method: 'POST', body: { email, password } }),
     register: (payload) => request('/auth/register', { method: 'POST', body: payload }),
     logout: () => request('/auth/logout', { method: 'POST', body: {} }),
+    demo: () => request('/auth/demo', { method: 'POST', body: {} }),
     updateProfile: (payload) => request('/auth/profile', { method: 'PATCH', body: payload }),
     createLinkToken: () => request('/auth/link-token', { method: 'POST', body: {} }),
     revokeLinkToken: () => request('/auth/link-token', { method: 'DELETE' }),
